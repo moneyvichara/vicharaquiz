@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Vichara Quiz Arena | Money Vichara</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:"Trebuchet MS",system-ui,sans-serif;background:linear-gradient(135deg,#2a0a5e,#7b1fa2 55%,#0b6e8f);color:#fff;padding:8px 10px 42px;text-align:center}
+main{max-width:820px;margin:auto;display:flex;flex-direction:column;justify-content:center}
+h1{color:#ffd23f;font-size:2rem;text-shadow:2px 2px 0 #ff2e88}
+.card{background:#fff;color:#1d0b45;border-radius:20px;padding:18px;margin-top:10px;box-shadow:0 8px 0 #ff2e88}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.board div{border-radius:10px;padding:5px;font-size:.8rem;background:#0005}.board b{display:block;font-size:1.4rem}
+button,input,select{font:bold 1rem "Trebuchet MS",sans-serif;border-radius:12px;padding:10px 14px}
+button{border:0;background:#ff2e88;color:#fff;cursor:pointer;margin:4px}
+input,select{border:2px solid #7b1fa2;max-width:100%;margin:4px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.opts button{margin:0;background:#ede4ff;color:#1d0b45;border:3px solid #ede4ff;min-height:56px}
+.opts button.sel{border-color:#ff2e88;background:#ffd23f}.opts button:disabled{opacity:.4}
+.tag{display:inline-block;background:#19e3c2;border-radius:20px;padding:3px 12px;font-size:.8rem;font-weight:bold}
+h2{font-size:1.2rem;margin:8px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;flex-wrap:wrap}
+#flash{min-height:1.4em;font-weight:bold;margin-top:6px;color:#ffd23f;font-size:1.2rem}
+footer{position:fixed;left:0;right:0;bottom:0;background:#12042f;padding:9px;font-size:.82rem;border-top:3px solid #ffd23f}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<footer>Money Vichara | Designed and Developed by Vishweshwar Mensumane</footer>
+<script>
+const TITLE="AI Vichara Quiz Arena",TOTAL=300,$=id=>document.getElementById(id),m=$("m");
+const Q=[
+{t:"MCQ",q:"In generative AI, what is a “hallucination”?",o:["A confident but false or invented output","A slow response","A blurred image on screen","A refusal to answer"],why:"Fluent text is not proof of truth, so verify facts and references."},
+{t:"Fill in the blank",q:"The instruction you give a generative AI tool is called a ______.",a:["prompt","a prompt"],why:"A clear prompt states role, task, context and format."},
+{t:"Match",q:"Match each approach with its meaning.",pairs:[["Gamification","Game elements in a non-game activity"],["Game-based learning","Learning by playing a complete game"],["Flipped classroom","Content before class, practice in class"],["Adaptive learning","Path changes with learner performance"]],why:"They can be combined, but each solves a different design problem."},
+{t:"Odd one out",q:"Which is NOT a typical gamification element?",o:["Attendance register","Points","Badges","Leaderboard"],why:"A register records presence. The others give game-like motivation and feedback."},
+{t:"MCQ",q:"Which prompt is likely to give the most useful quiz?",o:["Create 5 application-level MCQs on NPV for MBA students, with explanations","Make a quiz","Give me many finance questions","Make a very good and hard quiz"],why:"Topic, level, audience, number and format reduce guesswork."},
+{t:"True or false",q:"An AI-generated answer key can be used in class without checking.",o:["False","True"],why:"The teacher remains accountable for accuracy and fairness."},
+{t:"Sequence",q:"Tap the steps for creating an AI-assisted quiz in order.",seq:["Define outcomes","Write the prompt","Generate questions","Verify and edit","Pilot and use"],why:"Start with the learning outcome and check before students see it."},
+{t:"Fill in the blank",q:"Assessment used during learning to give feedback is called ______ assessment.",a:["formative"],why:"AI quizzes are especially useful for frequent, low-stakes feedback."},
+{t:"Odd one out",q:"Which is NOT a risk of using AI in education?",o:["Timely formative feedback","Algorithmic bias","Privacy leakage","Over-reliance on the tool"],why:"Feedback is a benefit. The others need safeguards."},
+{t:"Scenario",q:"Students are submitting AI-written assignments. What is the best long-term response?",o:["Redesign tasks: local application, process evidence and a short viva","Rely only on an AI detector","Ban all technology","Give the same assignment with more marks"],why:"Assessing reasoning and process is stronger than detection alone."}];
+const D=["Where have you seen AI state something wrong with confidence? How did you catch it?",
+"Take a weak prompt from your subject. What role, context and format would you add?",
+"Which of these four suits your course best, and what would you need to try it?",
+"Do points and badges improve learning, or only participation? How would you find out?",
+"How would you turn the same prompt into a case-based question for your own topic?",
+"Who in your department should check AI-generated keys, and how?",
+"Which step is most often skipped when we are short of time? What is the risk?",
+"How could a two-minute quiz change what you teach in the next class?",
+"What rules would you set before students or scholars put data into an AI tool?",
+"Which of your current assignments could AI complete easily? How would you redesign it?"];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let n,right,bad,score,res,left,end,timer,name,used,locked,issued;
+
+function fit(){m.style.zoom=1;m.style.minHeight="0";const h=innerHeight-50,z=Math.min(h/m.offsetHeight,(innerWidth-20)/m.offsetWidth,1.8);m.style.zoom=z;m.style.minHeight=Math.floor(h/z)+"px"}
+addEventListener("resize",fit);
+const show=html=>{m.innerHTML=html;fit()};
+
+function home(){clearInterval(timer);
+ show(`<h1>${TITLE}</h1><p>AI, gamification and innovative pedagogy</p><div class="card"><h2>10 questions. 5 minutes. One certificate.</h2><p>Correct +10, wrong −3, skipped 0. Answers are revealed at the end.</p><input id="nm" maxlength="36" placeholder="Your full name"><br><button onclick="start()">Enter the arena</button></div>`);
+}
+function start(){
+ name=$("nm").value.trim();if(!name){$("nm").placeholder="Please type your name";$("nm").focus();return}
+ n=right=bad=score=0;issued="";res=[];end=Date.now()+TOTAL*1000;ask();clearInterval(timer);timer=setInterval(tick,250);
+}
+function tick(){
+ left=Math.max(0,Math.ceil((end-Date.now())/1000));
+ const c=$("clk");if(c)c.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+ if(!left)finish();
+}
+function ask(){
+ const q=Q[n];locked=false;let body="";
+ if(q.o)body=`<div class="opts">${shuffle(q.o).map(x=>`<button data-o>${x}</button>`).join("")}</div>`;
+ else if(q.a)body=`<input id="fill" placeholder="Type your answer" autocomplete="off"><button id="ok">Submit</button>`;
+ else if(q.pairs){const d=shuffle(q.pairs.map(p=>p[1]));body=q.pairs.map(p=>`<div class="row"><b>${p[0]}</b><select aria-label="${p[0]}"><option value="">Choose meaning</option>${d.map(x=>`<option>${x}</option>`).join("")}</select></div>`).join("")+`<button id="ok">Submit</button>`}
+ else body=`<div class="opts">${shuffle(q.seq).map(x=>`<button data-s="${x}">${x}</button>`).join("")}</div><button id="ok">Submit</button><button id="clr">Reset order</button>`;
+ show(`<div class="board"><div>Question<b>${n+1}/10</b></div><div>Time<b id="clk"></b></div><div style="background:#0a8f5b">Correct<b>${right}</b></div><div style="background:#c62848">Wrong<b>${bad}</b></div><div style="background:#b36b00">Score<b>${score}</b></div></div>
+ <div class="card"><span class="tag">${q.t}</span><h2>${q.q}</h2>${body}<br><button style="background:#666" id="skip">Skip</button></div><div id="flash" aria-live="polite"></div>`);
+ tick();$("skip").onclick=()=>answer(null,"Skipped");
+ m.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>answer(b.textContent===q.o[0],b.textContent));
+ if(q.a){const go=()=>{const v=$("fill").value.trim();if(v)answer(q.a.includes(v.toLowerCase()),v)};$("ok").onclick=go;$("fill").onkeydown=e=>{if(e.key==="Enter")go()}}
+ if(q.pairs)$("ok").onclick=()=>{const v=[...m.querySelectorAll("select")].map(s=>s.value);if(v.includes(""))return $("flash").textContent="Match all four first.";const k=v.filter((x,i)=>x===q.pairs[i][1]).length;answer(k===4,k+" of 4 matched")};
+ if(q.seq){let pick=[];const bs=[...m.querySelectorAll("[data-s]")];
+  bs.forEach(b=>b.onclick=()=>{pick.push(b.dataset.s);b.textContent=pick.length+". "+b.dataset.s;b.classList.add("sel");b.disabled=true});
+  $("clr").onclick=()=>{pick=[];bs.forEach(b=>{b.textContent=b.dataset.s;b.classList.remove("sel");b.disabled=false})};
+  $("ok").onclick=()=>pick.length<5?$("flash").textContent="Tap all five steps first.":answer(pick.join()===q.seq.join(),pick.join(" → "))}
+}
+function answer(ok,given){
+ if(locked)return;locked=true;res[n]={ok,given};
+ if(ok===true){right++;score+=10}else if(ok===false){bad++;score-=3}
+ $("flash").textContent=ok===null?"Skipped":ok?"Correct! +10":"Not quite. −3";
+ m.querySelectorAll(".card button").forEach(b=>b.disabled=true);
+ setTimeout(()=>{if(res.length&&$("skip")){++n<10?ask():finish()}},800);
+}
+function finish(){
+ clearInterval(timer);used=Math.min(TOTAL,Math.round(TOTAL-(end-Date.now())/1000));result();
+}
+function result(){
+ show(`<h1>Well played!</h1><div class="card"><h2 id="who"></h2><h1 style="color:#7b1fa2;text-shadow:none">${score} / 100</h1><p>${right} correct, ${bad} wrong, ${10-right-bad} not attempted<br>Time: ${Math.floor(used/60)}m ${used%60}s</p><button onclick="review(0)">Reflect: answers and discussion</button><button onclick="cert()">View certificate</button></div>`);
+ $("who").textContent=name;
+}
+function review(i){
+ const q=Q[i],r=res[i];
+ const ans=q.o?q.o[0]:q.a?q.a[0]:q.seq?q.seq.join(" → "):q.pairs.map(p=>p.join(": ")).join("<br>");
+ show(`<div class="card"><span class="tag">Question ${i+1} of 10</span><h2>${q.q}</h2><p id="you"></p><p style="background:#dff8ea;border-radius:10px;padding:10px;margin:8px 0"><b>Correct answer</b><br>${ans}</p><p><b>Why:</b> ${q.why}</p><p style="margin:8px 0;color:#7b1fa2"><b>Discuss:</b> ${D[i]}</p>${i?`<button onclick="review(${i-1})">Previous</button>`:""}${i<9?`<button onclick="review(${i+1})">Next</button>`:""}<button onclick="result()">Back to score</button>${i===9?`<button onclick="cert()">View certificate</button>`:""}</div>`);
+ $("you").textContent="Your answer: "+(r?r.given:"Not attempted")+(r&&r.ok?" ✅":" ❌");
+}
+function cert(){
+ issued=issued||new Date().toLocaleString("en-IN",{dateStyle:"long",timeStyle:"medium"});
+ const c=document.createElement("canvas");c.width=1600;c.height=1130;const x=c.getContext("2d");
+ const box=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ box("#2a0a5e",0,0,1600,1130);box("#ffd23f",30,30,1540,1070);box("#ff2e88",48,48,1504,1034);box("#fffaf0",60,60,1480,1010);
+ x.textAlign="center";
+ const text=(s,y,size,col="#1d0b45",w="bold")=>{x.fillStyle=col;x.font=`${w} ${size}px Georgia, serif`;x.fillText(s,800,y,1380)};
+ text("MONEY VICHARA",160,40,"#ff2e88");text("Certificate of Participation",270,76,"#2a0a5e");
+ text("This certificate is presented to",360,32,"#555","normal");text(name,460,70,"#7b1fa2");box("#ffd23f",400,490,800,5);
+ text("for participating in the "+TITLE,560,34);text("on AI, Gamification and Innovative Pedagogy",610,32,"#555","normal");
+ text(`Score: ${score} / 100   |   Correct: ${right} of 10   |   Time: ${Math.floor(used/60)}m ${used%60}s`,710,38,"#0b6e8f");
+ text("Issued: "+issued,860,28,"#555","normal");
+ text("Designed and Developed by Vishweshwar Mensumane",970,28,"#2a0a5e");
+ const url=c.toDataURL("image/png");
+ show(`<div class="card"><img id="pic" alt="Certificate of participation" style="display:block;width:100%;border-radius:8px"><a id="dl" style="display:inline-block;background:#ff2e88;color:#fff;font-weight:bold;border-radius:12px;padding:10px 14px;margin:6px;text-decoration:none">Download certificate</a><button onclick="review(0)">Answers and discussion</button><button onclick="result()">Back to score</button><button onclick="home()">Next participant</button></div>`);
+ $("pic").onload=fit;$("pic").src=url;
+ $("dl").href=url;$("dl").download="certificate-"+(name.replace(/[^\p{L}\p{N}]+/gu,"-")||"participant")+".png";
+}
+home();
+</script>
+</body>
+</html>
